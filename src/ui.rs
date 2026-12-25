@@ -1,10 +1,6 @@
-//! Orbit UI — a modern, minimalist dark interface.
-
 use crate::config::{CaptureMode, Config, FinishAction, ResizePreset, TargetFps};
 use crate::recorder::Recorder;
 use std::path::PathBuf;
-
-// Palette (shadcn zinc dark, electric-blue accent).
 const BG: egui::Color32 = egui::Color32::from_rgb(0, 0, 0);
 const SURFACE: egui::Color32 = egui::Color32::from_rgb(10, 10, 12);
 const SURFACE_2: egui::Color32 = egui::Color32::from_rgb(18, 18, 22);
@@ -13,8 +9,6 @@ const TEXT: egui::Color32 = egui::Color32::from_rgb(244, 244, 245);
 const MUTED: egui::Color32 = egui::Color32::from_rgb(150, 150, 160);
 const ACCENT: egui::Color32 = egui::Color32::from_rgb(59, 91, 255);
 const RED: egui::Color32 = egui::Color32::from_rgb(239, 68, 68);
-
-/// Apply the Orbit dark theme to the egui context.
 pub fn apply_theme(ctx: &egui::Context) {
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = BG;
@@ -25,7 +19,6 @@ pub fn apply_theme(ctx: &egui::Context) {
     visuals.selection.bg_fill = ACCENT;
     visuals.selection.stroke = egui::Stroke::new(1.0f32, ACCENT);
     visuals.hyperlink_color = ACCENT;
-
     let w = &mut visuals.widgets;
     w.noninteractive.bg_fill = SURFACE_2;
     w.noninteractive.fg_stroke = egui::Stroke::new(1.0f32, TEXT);
@@ -44,15 +37,12 @@ pub fn apply_theme(ctx: &egui::Context) {
     w.open.bg_fill = egui::Color32::from_rgb(30, 30, 38);
     w.open.rounding = egui::Rounding::same(8.0);
     ctx.set_visuals(visuals);
-
     let mut style = (*ctx.style()).clone();
     style.spacing.item_spacing = egui::vec2(8.0, 8.0);
     style.spacing.button_padding = egui::vec2(14.0, 8.0);
     style.spacing.interact_size.y = 32.0;
     ctx.set_style(style);
 }
-
-/// The main application state.
 pub struct OrbitApp {
     config: Config,
     config_path: PathBuf,
@@ -66,7 +56,6 @@ pub struct OrbitApp {
     update: Option<crate::updater::Update>,
     update_rx: Option<std::sync::mpsc::Receiver<Option<crate::updater::Update>>>,
 }
-
 #[derive(PartialEq, Clone, Copy)]
 enum SettingsTab {
     Capture,
@@ -75,20 +64,16 @@ enum SettingsTab {
     Hotkeys,
     Save,
 }
-
 impl OrbitApp {
     pub fn new(config: Config, config_path: PathBuf) -> Self {
         let windows = crate::capture::enumerate_windows();
         let monitors = crate::capture::enumerate_monitors();
         let recorder = Recorder::new(config.clone());
-
-        // Kick off the update check in the background.
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let result = crate::updater::check_for_update().ok().flatten();
             let _ = tx.send(result);
         });
-
         Self {
             config,
             config_path,
@@ -103,12 +88,9 @@ impl OrbitApp {
             update_rx: Some(rx),
         }
     }
-
     fn save_config(&self) {
         let _ = self.config.save(&self.config_path);
     }
-
-    /// Load the logo texture once.
     fn ensure_logo(&mut self, ctx: &egui::Context) {
         if self.logo.is_none() {
             let bytes = include_bytes!("logo.ico");
@@ -122,31 +104,24 @@ impl OrbitApp {
         }
     }
 }
-
 impl eframe::App for OrbitApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.ensure_logo(ctx);
-
-        // Poll the update-check result.
         if let Some(rx) = &self.update_rx {
             if let Ok(result) = rx.try_recv() {
                 self.update = result;
                 self.update_rx = None;
             }
         }
-
-        // Auto-stop on time limit.
         if self.recorder.is_recording() && self.recorder.time_limit_reached() {
             match self.recorder.stop() {
                 Ok(path) => self.status = format!("Saved: {}", path.display()),
                 Err(e) => self.status = format!("Error: {e}"),
             }
         }
-
         egui::TopBottomPanel::top("header").show(ctx, |ui| {
             self.header(ui);
         });
-
         egui::CentralPanel::default().show(ctx, |ui| {
             if let Some(update) = self.update.clone() {
                 self.update_banner(ui, &update);
@@ -160,13 +135,11 @@ impl eframe::App for OrbitApp {
                 });
             }
         });
-
         if self.recorder.is_recording() {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
     }
 }
-
 impl OrbitApp {
     fn header(&mut self, ui: &mut egui::Ui) {
         ui.add_space(10.0);
@@ -200,7 +173,6 @@ impl OrbitApp {
         ui.add_space(10.0);
         ui.separator();
     }
-
     fn update_banner(&mut self, ui: &mut egui::Ui, update: &crate::updater::Update) {
         egui::Frame::none()
             .fill(egui::Color32::from_rgb(20, 24, 40))
@@ -231,18 +203,15 @@ impl OrbitApp {
                 }
             });
     }
-
     fn control_bar(&mut self, ui: &mut egui::Ui) {
         let recording = self.recorder.is_recording();
         let paused = self.recorder.is_paused();
-
         egui::Frame::none()
             .fill(SURFACE)
             .stroke(egui::Stroke::new(1.0f32, BORDER))
             .rounding(egui::Rounding::same(12.0))
             .inner_margin(egui::Margin::same(16.0))
             .show(ui, |ui| {
-                // Big record / stop button.
                 if recording {
                     let stop_btn = egui::Button::new(
                         egui::RichText::new("■  Stop").size(15.0).strong().color(egui::Color32::WHITE),
@@ -270,10 +239,7 @@ impl OrbitApp {
                         }
                     }
                 }
-
                 ui.add_space(10.0);
-
-                // Secondary controls.
                 ui.horizontal(|ui| {
                     if recording {
                         let pause_label = if paused { "▶ Resume" } else { "⏸ Pause" };
@@ -287,7 +253,6 @@ impl OrbitApp {
                             self.recorder.toggle_system_mute();
                         }
                     } else {
-                        // Target picker.
                         let mode = self.config.capture.mode;
                         egui::ComboBox::from_id_salt("quick_target")
                             .selected_text(mode_label(mode))
@@ -305,10 +270,7 @@ impl OrbitApp {
                             });
                     }
                 });
-
                 ui.add_space(10.0);
-
-                // Status line.
                 ui.horizontal(|ui| {
                     if recording {
                         let dot = if paused { MUTED } else { RED };
@@ -324,7 +286,6 @@ impl OrbitApp {
                 });
             });
     }
-
     fn settings_panel(&mut self, ui: &mut egui::Ui) {
         egui::Frame::none()
             .fill(SURFACE)
@@ -332,7 +293,6 @@ impl OrbitApp {
             .rounding(egui::Rounding::same(12.0))
             .inner_margin(egui::Margin::same(14.0))
             .show(ui, |ui| {
-                // Tab bar.
                 ui.horizontal(|ui| {
                     for (tab, label) in [
                         (SettingsTab::Capture, "Capture"),
@@ -354,7 +314,6 @@ impl OrbitApp {
                 });
                 ui.separator();
                 ui.add_space(6.0);
-
                 match self.settings_tab {
                     SettingsTab::Capture => self.capture_settings(ui),
                     SettingsTab::Record => self.record_settings(ui),
@@ -364,7 +323,6 @@ impl OrbitApp {
                 }
             });
     }
-
     fn capture_settings(&mut self, ui: &mut egui::Ui) {
         let mut mode = self.config.capture.mode;
         ui.horizontal(|ui| {
@@ -384,7 +342,6 @@ impl OrbitApp {
                 });
         });
         self.config.capture.mode = mode;
-
         if mode == CaptureMode::Window {
             ui.horizontal(|ui| {
                 ui.label("Window");
@@ -407,7 +364,6 @@ impl OrbitApp {
             });
             ui.checkbox(&mut self.config.capture.record_app_audio_only, "App audio only");
         }
-
         if mode == CaptureMode::FullScreen || mode == CaptureMode::Game || mode == CaptureMode::Region {
             ui.horizontal(|ui| {
                 ui.label("Monitor");
@@ -428,14 +384,12 @@ impl OrbitApp {
                     });
             });
         }
-
         ui.add_space(4.0);
         if ui.button("↻ Refresh windows").clicked() {
             self.windows = crate::capture::enumerate_windows();
             self.monitors = crate::capture::enumerate_monitors();
         }
     }
-
     fn record_settings(&mut self, ui: &mut egui::Ui) {
         ui.checkbox(&mut self.config.record.include_cursor, "Record cursor");
         ui.checkbox(
@@ -446,12 +400,10 @@ impl OrbitApp {
             &mut self.config.record.hide_control_window,
             "Hide control window while recording",
         );
-
         ui.horizontal(|ui| {
             ui.label("Keyframe interval (s)");
             ui.add(egui::DragValue::new(&mut self.config.record.keyframe_interval).range(1..=60));
         });
-
         ui.horizontal(|ui| {
             ui.label("Target FPS");
             let mut fps = self.config.record.target_fps;
@@ -464,14 +416,12 @@ impl OrbitApp {
                 });
             self.config.record.target_fps = fps;
         });
-
         ui.horizontal(|ui| {
             ui.label("Thread limit");
             let mut limit = self.config.record.thread_limit.unwrap_or(0);
             ui.add(egui::DragValue::new(&mut limit).range(0..=16));
             self.config.record.thread_limit = if limit == 0 { None } else { Some(limit) };
         });
-
         ui.separator();
         ui.label(egui::RichText::new("Resize").strong());
         ui.horizontal(|ui| {
@@ -504,7 +454,6 @@ impl OrbitApp {
         ui.checkbox(&mut self.config.resize.smart_snap, "Smart window snapping");
         ui.checkbox(&mut self.config.resize.allow_move_live, "Allow moving frame live");
     }
-
     fn sound_settings(&mut self, ui: &mut egui::Ui) {
         ui.checkbox(&mut self.config.sound.record_system_audio, "Record system audio");
         ui.checkbox(&mut self.config.sound.record_mic, "Record microphone");
@@ -516,7 +465,6 @@ impl OrbitApp {
             &mut self.config.sound.mix_simultaneously,
             "Mix system + mic",
         );
-
         ui.horizontal(|ui| {
             ui.label("System volume");
             ui.add(egui::Slider::new(&mut self.config.sound.system_volume, 0.0..=1.0));
@@ -525,7 +473,6 @@ impl OrbitApp {
             ui.label("Mic volume");
             ui.add(egui::Slider::new(&mut self.config.sound.mic_volume, 0.0..=1.0));
         });
-
         ui.horizontal(|ui| {
             ui.label("Sample rate");
             let mut sr = self.config.sound.sample_rate;
@@ -537,7 +484,6 @@ impl OrbitApp {
                 });
             self.config.sound.sample_rate = sr;
         });
-
         if self.config.sound.record_mic {
             let devices = crate::audio::list_input_devices();
             if !devices.is_empty() {
@@ -589,7 +535,6 @@ impl OrbitApp {
             }
         }
     }
-
     fn hotkeys_settings(&mut self, ui: &mut egui::Ui) {
         ui.label(egui::RichText::new("Hotkeys").strong());
         ui.label(
@@ -598,7 +543,6 @@ impl OrbitApp {
                 .size(11.0),
         );
         ui.add_space(4.0);
-
         let bindings = [
             ("Start / Stop", &mut self.config.hotkeys.start_stop),
             ("Pause / Resume", &mut self.config.hotkeys.pause_resume),
@@ -608,7 +552,6 @@ impl OrbitApp {
             ("Toggle FPS overlay", &mut self.config.hotkeys.toggle_fps_overlay),
             ("Reset target", &mut self.config.hotkeys.reset_target),
         ];
-
         for (label, binding) in bindings {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut binding.enabled, "");
@@ -617,7 +560,6 @@ impl OrbitApp {
             });
         }
     }
-
     fn save_settings(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.label("Output folder");
@@ -633,7 +575,6 @@ impl OrbitApp {
             ui.add(egui::TextEdit::singleline(&mut self.config.save.filename_template).desired_width(220.0));
         });
         ui.checkbox(&mut self.config.save.auto_finalize, "Auto-finalize on exit");
-
         ui.separator();
         ui.label(egui::RichText::new("Time limit").strong());
         ui.checkbox(&mut self.config.time_limit.enabled, "Enable auto-stop timer");
@@ -654,7 +595,6 @@ impl OrbitApp {
                 self.config.time_limit.on_finish = action;
             });
         }
-
         ui.add_space(8.0);
         if ui.button("Save settings").clicked() {
             self.save_config();
@@ -662,7 +602,6 @@ impl OrbitApp {
         }
     }
 }
-
 fn mode_label(mode: CaptureMode) -> &'static str {
     match mode {
         CaptureMode::FullScreen => "Full Screen",
@@ -672,7 +611,6 @@ fn mode_label(mode: CaptureMode) -> &'static str {
         CaptureMode::AudioOnly => "Audio Only",
     }
 }
-
 fn resize_label(preset: ResizePreset) -> &'static str {
     match preset {
         ResizePreset::FullScreen => "Full Screen",
@@ -682,14 +620,12 @@ fn resize_label(preset: ResizePreset) -> &'static str {
         ResizePreset::Custom => "Custom",
     }
 }
-
 fn finish_label(action: FinishAction) -> &'static str {
     match action {
         FinishAction::StopOnly => "Stop only",
         FinishAction::CloseApp => "Close app",
     }
 }
-
 fn format_duration(d: std::time::Duration) -> String {
     let secs = d.as_secs();
     let (h, m, s) = (secs / 3600, (secs % 3600) / 60, secs % 60);
