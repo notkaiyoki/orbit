@@ -1,23 +1,13 @@
-//! Audio capture via WASAPI (through `cpal`).
-//!
-//! Independent system-audio and microphone streams with live mute toggles.
-//! When both sources are disabled, no audio threads are spawned at all.
-
 use crate::config::Config;
 use crate::encoder::EncoderHandle;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-
-/// Live audio state shared with the UI thread.
 #[derive(Clone)]
 pub struct AudioState {
-    /// Mute the microphone (inject silence, keep A/V sync).
     pub mic_muted: Arc<AtomicBool>,
-    /// Mute system audio.
     pub system_muted: Arc<AtomicBool>,
 }
-
 impl AudioState {
     pub fn new() -> Self {
         Self {
@@ -26,28 +16,20 @@ impl AudioState {
         }
     }
 }
-
-/// A running audio capture session.
 pub struct AudioSession {
     _system_stream: Option<cpal::Stream>,
     _mic_stream: Option<cpal::Stream>,
     pub state: AudioState,
 }
-
 impl AudioSession {
-    /// Start audio capture according to config. Returns `None` if both sources
-    /// are disabled (no threads spawned).
     pub fn start(config: &Config, encoder: EncoderHandle) -> anyhow::Result<Option<Self>> {
         let want_system = config.sound.record_system_audio;
         let want_mic = config.sound.record_mic;
-
         if !want_system && !want_mic {
             return Ok(None);
         }
-
         let state = AudioState::new();
         let host = cpal::default_host();
-
         let system_stream = if want_system {
             let device = host
                 .default_output_device()
@@ -68,7 +50,6 @@ impl AudioSession {
         } else {
             None
         };
-
         let mic_stream = if want_mic {
             let device = host
                 .default_input_device()
@@ -89,7 +70,6 @@ impl AudioSession {
         } else {
             None
         };
-
         Ok(Some(Self {
             _system_stream: system_stream,
             _mic_stream: mic_stream,
@@ -97,9 +77,6 @@ impl AudioSession {
         }))
     }
 }
-
-/// Build a cpal input stream that forwards interleaved PCM to the encoder,
-/// injecting silence when muted.
 fn build_stream<T>(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
@@ -111,12 +88,10 @@ where
     f32: cpal::FromSample<T>,
 {
     let err_fn = |e| log::error!("audio stream error: {e}");
-
     let stream = device.build_input_stream(
         config,
         move |data: &[T], _: &cpal::InputCallbackInfo| {
             if muted.load(Ordering::Relaxed) {
-                // Inject silence to preserve A/V sync.
                 let silence = vec![0u8; data.len() * std::mem::size_of::<T>()];
                 let _ = crate::encoder::send_audio(&encoder, &silence);
                 return;
@@ -127,11 +102,8 @@ where
         err_fn,
         None,
     )?;
-
     Ok(stream)
 }
-
-/// Convert interleaved samples to little-endian 16-bit PCM bytes.
 fn samples_to_pcm<T: cpal::SizedSample>(data: &[T]) -> Vec<u8>
 where
     f32: cpal::FromSample<T>,
@@ -144,16 +116,12 @@ where
     }
     pcm
 }
-
-/// List available input (microphone) devices.
 pub fn list_input_devices() -> Vec<String> {
     let host = cpal::default_host();
     host.input_devices()
         .map(|devices| devices.map(|d| d.name().unwrap_or_default()).collect())
         .unwrap_or_default()
 }
-
-/// List available output (system) devices.
 pub fn list_output_devices() -> Vec<String> {
     let host = cpal::default_host();
     host.output_devices()
