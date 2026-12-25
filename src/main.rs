@@ -1,6 +1,3 @@
-//! Orbit — a lightweight, ultra-low-RAM native Windows recorder.
-
-// Build as a GUI subsystem app: no console window is created on launch.
 #![windows_subsystem = "windows"]
 
 mod audio;
@@ -39,7 +36,6 @@ fn main() -> eframe::Result {
     )
 }
 
-/// Load the embedded Orbit icon for the window title bar / taskbar.
 fn load_icon() -> egui::IconData {
     let bytes = include_bytes!("logo.ico");
     if let Some((w, h, rgba)) = decode_icon_rgba(bytes) {
@@ -48,7 +44,6 @@ fn load_icon() -> egui::IconData {
     egui::IconData::default()
 }
 
-/// Decode the largest image from an `.ico` container as `(width, height, rgba)`.
 pub fn decode_icon_rgba(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     use std::io::Cursor;
 
@@ -72,7 +67,6 @@ pub fn decode_icon_rgba(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
         }
         let data = &bytes[offset..offset + size];
 
-        // Prefer PNG entries (modern icons); fall back to BMP.
         let is_png = data.len() >= 8 && &data[0..8] == b"\x89PNG\r\n\x1a\n";
         let decoded = if is_png {
             decode_png(data)
@@ -98,8 +92,6 @@ fn decode_png(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
 }
 
 fn decode_bmp(data: &[u8], w: u32, h: u32) -> Option<(u32, u32, Vec<u8>)> {
-    // ICO BMP entries are 32-bit BGRA with a BITMAPINFOHEADER (40 bytes) and
-    // bottom-up rows. Convert BGRA -> RGBA.
     if data.len() < 40 {
         return None;
     }
@@ -120,7 +112,6 @@ fn decode_bmp(data: &[u8], w: u32, h: u32) -> Option<(u32, u32, Vec<u8>)> {
         for x in 0..w as usize {
             let s = src_row + x * 4;
             let d = dst_row + x * 4;
-            // BGRA -> RGBA
             rgba[d] = data[s + 2];
             rgba[d + 1] = data[s + 1];
             rgba[d + 2] = data[s];
