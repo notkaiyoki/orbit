@@ -38,7 +38,7 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build release
-        run: cargo build --release --offline
+        run: cargo build --release
 
       - name: Install NSIS
         run: choco install nsis -y --no-progress
