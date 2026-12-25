@@ -26,8 +26,7 @@ jobs:
 
       - name: Build release binary
         shell: pwsh
-        run: |
-          cargo build --release --target x86_64-pc-windows-msvc
+        run: cargo build --release --target x86_64-pc-windows-msvc
 
       - name: Install NSIS
         shell: pwsh
@@ -39,10 +38,9 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "0.1.0" }
-          & "C:\Program Files (x86)\NSIS\makensis.exe" `
-            -DBIN_PATH="target\x86_64-pc-windows-msvc\release\orbit.exe" `
-            -DOUT_PATH="target\x86_64-pc-windows-msvc\release\Orbit-Setup-$version.exe" `
-            installer\orbit.nsi
+          $bin = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release\orbit.exe"
+          $out = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release\Orbit-Setup-$version.exe"
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "-DBIN_PATH=$bin" "-DOUT_PATH=$out" "installer\orbit.nsi"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

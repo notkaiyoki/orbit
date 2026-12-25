@@ -11,7 +11,6 @@ keywords = ["screen-recorder", "windows", "capture", "recording", "wgc"]
 categories = ["multimedia::video", "gui"]
 
 [dependencies]
-# UI
 eframe = { version = "0.29", default-features = false, features = [
     "default_fonts",
     "glow",
@@ -19,32 +18,16 @@ eframe = { version = "0.29", default-features = false, features = [
     "x11",
 ] }
 egui = "0.29"
-
-# Capture + hardware encoding (Windows Graphics Capture + Media Foundation)
 windows-capture = "2.0"
-
-# Audio capture (WASAPI)
 cpal = "0.15"
-
-# Config serialization
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-# File dialogs
 rfd = "0.15"
-
-# Icon decoding (PNG entries inside .ico)
 image = { version = "0.25", default-features = false, features = ["png"] }
-
-# Errors
 anyhow = "1"
-
-# Auto-updater (checks GitHub releases)
 ureq = { version = "2", default-features = false, features = ["tls"] }
 semver = "1"
 open = "5"
-
-# Logging
 log = "0.4"
 env_logger = "0.11"
 

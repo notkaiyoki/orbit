@@ -1,6 +1,3 @@
-; Orbit installer script (NSIS 3.x)
-; Build with: makensis installer/orbit.nsi
-
 Unicode true
 !include "MUI2.nsh"
 
@@ -10,8 +7,6 @@ Unicode true
 !define APP_EXE "orbit.exe"
 !define APP_ICON "..\src\logo.ico"
 
-; Binary and output paths. Override on the command line with -D, e.g.:
-;   makensis -DBIN_PATH="C:\orbit-target\release\orbit.exe" installer\orbit.nsi
 !ifndef BIN_PATH
   !define BIN_PATH "..\target\release\${APP_EXE}"
 !endif
@@ -47,14 +42,11 @@ Section "Install"
   WriteRegStr HKCU "Software\Orbit" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
-  ; Start menu shortcut
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
 
-  ; Desktop shortcut
   CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
 
-  ; Uninstall registry entry
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Orbit" \
     "DisplayName" "${APP_NAME}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Orbit" \
