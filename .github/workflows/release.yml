@@ -30,23 +30,23 @@ jobs:
 
       - name: Install NSIS
         shell: pwsh
-        run: |
-          choco install nsis -y --no-progress
-          echo "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        run: choco install nsis -y --no-progress
 
       - name: Build installer
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "0.1.0" }
-          $bin = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release\orbit.exe"
-          $out = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release\Orbit-Setup-$version.exe"
-          & "C:\Program Files (x86)\NSIS\makensis.exe" "-DBIN_PATH=$bin" "-DOUT_PATH=$out" "installer\orbit.nsi"
+          $release = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
+          $bin = Join-Path $release "orbit.exe"
+          $out = Join-Path $release "Orbit-Setup-$version.exe"
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "-DAPP_VERSION=$version" "-DBIN_PATH=$bin" "-DOUT_PATH=$out" "installer\orbit.nsi"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: Orbit-Windows-Installer
           path: target/x86_64-pc-windows-msvc/release/Orbit-Setup-*.exe
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
