@@ -2,8 +2,8 @@ name: Release Windows Installer
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main, master]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            $version = "0.1.$env:GITHUB_RUN_NUMBER"
+          }
+          "VERSION=$version" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -35,11 +45,10 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "0.1.0" }
           $release = Join-Path $env:GITHUB_WORKSPACE "target\x86_64-pc-windows-msvc\release"
           $bin = Join-Path $release "orbit.exe"
-          $out = Join-Path $release "Orbit-Setup-$version.exe"
-          & "C:\Program Files (x86)\NSIS\makensis.exe" "-DAPP_VERSION=$version" "-DBIN_PATH=$bin" "-DOUT_PATH=$out" "installer\orbit.nsi"
+          $out = Join-Path $release "Orbit-Setup-$env:VERSION.exe"
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "-DAPP_VERSION=$env:VERSION" "-DBIN_PATH=$bin" "-DOUT_PATH=$out" "installer\orbit.nsi"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -49,7 +58,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           files: target/x86_64-pc-windows-msvc/release/Orbit-Setup-*.exe
